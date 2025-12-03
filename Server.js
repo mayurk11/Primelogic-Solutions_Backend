@@ -1,33 +1,16 @@
-// Server.js
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import db from "./db.js";
-import nodemailer from "nodemailer";
+import nodemailer from "nodemailer";   // <-- added
 
 dotenv.config();
 
 const app = express();
 
-// CORS (allow your frontend domain)
-app.use(
-  cors({
-    origin: [
-      "https://primelogicsolutions.in",
-      "https://www.primelogicsolutions.in",
-      "http://localhost:5173", // keep for local testing if you use Vite
-    ],
-    methods: ["GET", "POST", "PUT", "DELETE"],
-  })
-);
-
-// Parse JSON body
+// Middlewares
+app.use(cors());
 app.use(express.json());
-
-// Simple health route (for testing on Render)
-app.get("/", (req, res) => {
-  res.send("Backend is running ✅");
-});
 
 // CONTACT ROUTE
 app.post("/api/contact", (req, res) => {
@@ -46,33 +29,24 @@ app.post("/api/contact", (req, res) => {
 
   db.query(sql, [name, email, phone, service, description], (err) => {
     if (err) {
-      console.log("DB error:", err);
+      console.log(err);
       return res.status(500).json({ message: "Database error" });
     }
 
-    // Nodemailer transporter
     const transporter = nodemailer.createTransport({
       service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS, // for Gmail: use App Password
+        pass: process.env.EMAIL_PASS,
       },
     });
 
     const mailOptions = {
       from: process.env.EMAIL_USER,
-      to: process.env.EMAIL_USER, // send to yourself
+      to: process.env.EMAIL_USER,
       replyTo: email,
-      subject: `New Inquiry from ${name} (${service})`,
-      text: `
-Name: ${name}
-Email: ${email}
-Phone: ${phone}
-Service: ${service}
-
-Project Description:
-${description}
-      `,
+      subject: `New Inquiry from ${name}`,
+      text: description,
     };
 
     transporter.sendMail(mailOptions, (error) => {
@@ -90,8 +64,7 @@ ${description}
   });
 });
 
-// PORT for Render
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+// Start server
+app.listen(process.env.PORT, () =>
+  console.log(`Server running on port ${process.env.PORT}`)
+);
